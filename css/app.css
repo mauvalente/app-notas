@@ -212,6 +212,17 @@ body:not(.carregando) .splash { opacity: 0; visibility: hidden; pointer-events: 
 
 .msg { display: flex; padding: 1px 0; border-radius: 8px; -webkit-touch-callout: none; }
 .msg.minha { justify-content: flex-end; }
+.msg.primeira:not(:first-child) { margin-top: 6px; }   /* respiro quando muda quem escreve */
+
+/* Foto de quem escreveu (assunto compartilhado). Nas mensagens seguidas fica só o espaço. */
+.foto-autor {
+  position: relative; flex: none; align-self: flex-start;
+  width: 28px; height: 28px; margin-right: 6px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--marca); color: #fff; font-size: 13px; font-weight: 600;
+}
+.foto-autor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.foto-autor.vazia { background: none; }
 .msg.selecionada { background: color-mix(in srgb, var(--marca) 22%, transparent); }
 .mensagens.selecionando .msg { cursor: pointer; }
 .mensagens.selecionando .msg a { pointer-events: none; }

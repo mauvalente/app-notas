@@ -231,7 +231,7 @@ async function carregarMembros(categoriaId) {
   let { data, error } = await supabase.rpc('membros_da_categoria', { p_categoria: categoriaId });
   if (error) data = await kvLer('membros.' + categoriaId);          // sem internet: usa o último conhecido
   else kvGravar('membros.' + categoriaId, data);
-  c.membros = new Map((data || []).map(m => [m.usuario_id, m.nome]));
+  c.membros = new Map((data || []).map(m => [m.usuario_id, { nome: m.nome, foto: m.foto || null }]));
 }
 
 /* ============================================================
@@ -248,24 +248,29 @@ function desenhar() {
     nos.push(el('div', { className: 'aviso-centro' }, 'Nenhuma mensagem ainda. Escreva algo ou cole um link abaixo.'));
   }
   let diaAnterior = '';
+  let autorAnterior = null;
   for (const m of c.mensagens) {
     const dia = new Date(m.criado_em).toDateString();
     if (dia !== diaAnterior) {
       nos.push(el('div', { className: 'separador-dia' }, el('span', {}, rotuloDia(m.criado_em))));
       diaAnterior = dia;
+      autorAnterior = null;               // depois do separador de dia, o nome aparece de novo
     }
-    nos.push(desenharMensagem(m));
+    const primeira = m.autor_id !== autorAnterior;   // primeira de uma sequência da mesma pessoa
+    autorAnterior = m.autor_id;
+    nos.push(desenharMensagem(m, primeira));
   }
   lista.replaceChildren(...nos);
   carregarThumbs(lista);
 }
 
-function desenharMensagem(m) {
+function desenharMensagem(m, primeira = true) {
   const minha = eMinha(m);
+  const emGrupo = !minha && c.membros.size > 1;   // assunto compartilhado, mensagem de outra pessoa
   const bolha = el('div', { className: 'bolha' + (m.link ? ' com-link' : '') });
 
-  if (!minha && c.membros.size > 1) {
-    bolha.append(el('div', { className: 'autor' }, c.membros.get(m.autor_id) || 'Alguém'));
+  if (emGrupo && primeira) {
+    bolha.append(el('div', { className: 'autor' }, c.membros.get(m.autor_id)?.nome || 'Alguém'));
   }
   if (m.link) bolha.append(cartaoLink(m.link));
   if (m.texto) {
@@ -280,9 +285,24 @@ function desenharMensagem(m) {
   ));
 
   return el('div', {
-    className: 'msg ' + (minha ? 'minha' : 'outra') + (c.selecionadas.has(m.id) ? ' selecionada' : '') + (c.destacada === m.id ? ' destaque' : ''),
+    className: 'msg ' + (minha ? 'minha' : 'outra') + (primeira ? ' primeira' : '') + (c.selecionadas.has(m.id) ? ' selecionada' : '') + (c.destacada === m.id ? ' destaque' : ''),
     dataset: { id: m.id },
-  }, bolha);
+  }, emGrupo ? fotoAutor(m.autor_id, primeira) : null, bolha);
+}
+
+/** Foto do Google de quem escreveu (ou a inicial). Nas mensagens seguidas fica só o espaço, para alinhar. */
+function fotoAutor(autorId, visivel) {
+  if (!visivel) return el('span', { className: 'foto-autor vazia' });
+  const p = c.membros.get(autorId);
+  const caixa = el('span', { className: 'foto-autor', 'aria-hidden': 'true' },
+    (p?.nome || '?').trim().charAt(0).toUpperCase());
+  if (p?.foto && urlSegura(p.foto)) {
+    caixa.append(el('img', {
+      src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer',
+      onerror: (e) => e.currentTarget.remove(),   // sem internet ou foto indisponível: fica a inicial
+    }));
+  }
+  return caixa;
 }
 
 /** Cartão do link: thumb, título, descrição e site. */
