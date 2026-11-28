@@ -310,14 +310,11 @@ export function cartaoLink(link, { noComposer = false } = {}) {
 
 function carregarThumbs(raiz) {
   raiz.querySelectorAll('img[data-thumb]:not([src])').forEach(img => {
-    urlDaThumb(img.dataset.thumb)
-      .then(u => {
-        const noFim = !c.ancorado && lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
-        img.addEventListener('load', () => { if (noFim) rolarParaFim(); }, { once: true });
-        img.src = u;
-      })
-      .catch(() => { img.closest('.card-link')?.classList.add('sem-imagem'); img.remove(); });
+    // A altura já vem reservada pelo CSS (aspect-ratio), então carregar a imagem não precisa rolar nada.
     img.addEventListener('error', () => { img.closest('.card-link')?.classList.add('sem-imagem'); img.remove(); }, { once: true });
+    urlDaThumb(img.dataset.thumb)
+      .then(u => { img.src = u; })
+      .catch(() => { img.closest('.card-link')?.classList.add('sem-imagem'); img.remove(); });
   });
 }
 
