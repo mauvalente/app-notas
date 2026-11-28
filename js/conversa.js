@@ -386,6 +386,7 @@ lista.addEventListener('click', (e) => {
     return;
   }
   if (e.target.closest('a')) return;   // link dentro do texto ou o próprio cartão
+  if (!e.target.closest('.bolha')) return; // toque no espaço vazio ao lado da bolha não abre o link
   const m = c.mensagens.find(x => x.id === msg.dataset.id);
   const href = m?.link && urlSegura(m.link.url);
   if (href && !getSelection().toString()) window.open(href, '_blank', 'noopener');
